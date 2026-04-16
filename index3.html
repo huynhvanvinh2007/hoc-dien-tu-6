@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="vi" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BJT Interactive - Cơ Điện Tử</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap');
+        body { font-family: 'Outfit', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        
+        /* Custom Animations */
+        @keyframes flowLeft {
+            0% { transform: translateX(100%); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateX(-100%); opacity: 0; }
+        }
+        @keyframes flowDown {
+            0% { transform: translateY(-100%); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateY(100%); opacity: 0; }
+        }
+        .electron-x {
+            position: absolute; width: 8px; height: 8px; background: #38bdf8; border-radius: 50%;
+            box-shadow: 0 0 10px #38bdf8; animation: flowLeft 2s linear infinite;
+        }
+        .electron-y {
+            position: absolute; width: 12px; height: 12px; background: #fbbf24; border-radius: 50%;
+            box-shadow: 0 0 15px #fbbf24; animation: flowDown 1.5s linear infinite;
+        }
+
+        /* Glass & UI Elements */
+        .glass-panel { background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(16px); border: 1px solid rgba(255,255,255,0.1); }
+        .interactive-slider { -webkit-appearance: none; width: 100%; height: 8px; border-radius: 4px; background: #334155; outline: none; }
+        .interactive-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #3b82f6; cursor: pointer; box-shadow: 0 0 15px rgba(59, 130, 246, 0.6); transition: 0.2s; }
+        .interactive-slider::-webkit-slider-thumb:hover { transform: scale(1.2); }
+    </style>
+</head>
+<body class="antialiased selection:bg-blue-500 selection:text-white">
+
+    <!-- Header / Hero -->
+    <header class="relative pt-20 pb-16 px-6 overflow-hidden border-b border-slate-800">
+        <!-- Animated Background Elements -->
+        <div class="absolute inset-0 opacity-20 pointer-events-none">
+            <div class="absolute top-1/4 left-1/4 w-96 h-96 bg-blue-600 rounded-full mix-blend-screen filter blur-[100px] animate-pulse"></div>
+            <div class="absolute top-1/3 right-1/4 w-96 h-96 bg-purple-600 rounded-full mix-blend-screen filter blur-[100px] animate-pulse" style="animation-delay: 1s;"></div>
+        </div>
+
+        <div class="max-w-5xl mx-auto relative z-10 text-center">
+            <div class="inline-block px-4 py-1.5 rounded-full bg-blue-900/50 border border-blue-500/30 text-blue-300 font-semibold text-sm mb-6 shadow-lg shadow-blue-500/20">
+                <i class="fas fa-bolt mr-2 text-yellow-400"></i> Bài giảng Tương tác
+            </div>
+            <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400">
+                Transistor BJT
+            </h1>
+            <p class="text-xl text-slate-400 max-w-2xl mx-auto leading-relaxed">
+                Khám phá "chiếc van ma thuật" của điện tử học qua các mô phỏng sống động. 
+                Không còn lý thuyết khô khan, hãy tự tay điều khiển dòng điện!
+            </p>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-6 py-12 space-y-20">
+
+        <!-- 1. Interactive Simulation: The Water Valve Analogy -->
+        <section>
+            <div class="flex items-center gap-4 mb-8">
+                <div class="w-12 h-12 rounded-2xl bg-blue-500/20 flex items-center justify-center text-blue-400 text-2xl border border-blue-500/30"><i class="fas fa-faucet"></i></div>
+                <h2 class="text-3xl font-bold">1. Mô phỏng: BJT như một "Van nước"</h2>
+            </div>
+            
+            <div class="glass-panel p-8 rounded-3xl grid md:grid-cols-2 gap-12 items-center">
+                <!-- Control Panel -->
+                <div class="space-y-6">
+                    <p class="text-slate-300">
+                        Kéo thanh trượt để thay đổi <span class="text-blue-400 font-bold">Dòng điện cực Base ($I_B$)</span>. 
+                        Bạn sẽ thấy <span class="text-yellow-400 font-bold">Dòng cực Collector ($I_C$)</span> thay đổi mạnh mẽ cỡ nào nhờ hệ số khuếch đại $\beta$.
+                    </p>
+                    <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700">
+                        <label class="flex justify-between text-sm font-bold mb-4">
+                            <span class="text-blue-400">Dòng điều khiển ($I_B$): <span id="ib-val" class="font-mono text-lg">0</span> µA</span>
+                            <span class="text-slate-500">Max: 100µA</span>
+                        </label>
+                        <input type="range" id="ib-slider" class="interactive-slider" min="0" max="100" value="0">
+                        
+                        <div class="mt-8 pt-6 border-t border-slate-700">
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-400">Dòng tải ($I_C = \beta \times I_B$):</span>
+                                <span class="text-2xl font-black text-yellow-400 font-mono"><span id="ic-val">0</span> mA</span>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-2 text-right">Giả sử $\beta = 100$</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visualizer -->
+                <div class="relative h-64 bg-slate-900 rounded-2xl border-2 border-slate-700 overflow-hidden flex items-center justify-center">
+                    <!-- Base Wire (Horizontal) -->
+                    <div class="absolute left-0 top-1/2 w-1/2 h-2 bg-blue-900/50 -translate-y-1/2">
+                        <div id="base-electrons" class="relative w-full h-full overflow-hidden"></div>
+                    </div>
+                    <!-- Collector Wire (Vertical Top) -->
+                    <div class="absolute top-0 left-1/2 w-4 h-1/2 bg-yellow-900/30 -translate-x-1/2">
+                        <div id="collector-electrons" class="relative w-full h-full overflow-hidden"></div>
+                    </div>
+                    <!-- Emitter Wire (Vertical Bottom) -->
+                    <div class="absolute bottom-0 left-1/2 w-4 h-1/2 bg-green-900/30 -translate-x-1/2"></div>
+                    
+                    <!-- BJT Symbol -->
+                    <div class="absolute z-10 w-24 h-24 bg-slate-800 rounded-full border-4 border-slate-600 flex items-center justify-center shadow-2xl">
+                        <span class="font-black text-2xl text-slate-400">NPN</span>
+                    </div>
+
+                    <div class="absolute bottom-4 right-4 text-xs font-mono text-slate-500">
+                        <span class="text-blue-400">■</span> Base | <span class="text-yellow-400">■</span> Collector
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. The Engineer Calculator -->
+        <section>
+            <div class="flex items-center gap-4 mb-8">
+                <div class="w-12 h-12 rounded-2xl bg-purple-500/20 flex items-center justify-center text-purple-400 text-2xl border border-purple-500/30"><i class="fas fa-calculator"></i></div>
+                <h2 class="text-3xl font-bold">2. Thiết kế Mạch Công Tắc (Switch)</h2>
+            </div>
+
+            <div class="glass-panel rounded-3xl overflow-hidden grid md:grid-cols-5">
+                <!-- Context -->
+                <div class="md:col-span-2 bg-slate-800/80 p-8 border-r border-slate-700">
+                    <h3 class="text-xl font-bold text-white mb-4">Bài toán thực tế</h3>
+                    <p class="text-slate-300 text-sm mb-6 leading-relaxed">
+                        Bạn có một Vi điều khiển (Arduino/ESP32). Bạn muốn dùng nó để bật/tắt một Relay hoặc Động cơ DC. Vấn đề là chân vi điều khiển dòng rất nhỏ, không thể kéo trực tiếp tải.
+                    </p>
+                    <div class="p-4 bg-purple-900/30 border border-purple-500/30 rounded-xl">
+                        <p class="text-xs text-purple-300 font-mono mb-2">Công thức tính $R_B$ để BJT bão hòa:</p>
+                        <p class="text-sm font-bold text-white">$I_{B(cần)} = \frac{I_{Tải}}{\beta_{min}}$</p>
+                        <p class="text-sm font-bold text-white mt-2">$R_B = \frac{V_{điều\_khiển} - 0.7}{I_{B(cần)} \times K_{dự\_trữ}}$</p>
+                    </div>
+                </div>
+
+                <!-- Calculator -->
+                <div class="md:col-span-3 p-8 space-y-6">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Điện áp ĐK ($V_{in}$)</label>
+                            <select id="calc-vin" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-purple-500 outline-none">
+                                <option value="3.3">3.3V (ESP32 / STM32)</option>
+                                <option value="5" selected>5.0V (Arduino Uno)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Dòng của Tải ($I_C$)</label>
+                            <div class="relative">
+                                <input type="number" id="calc-ic" value="100" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-purple-500 outline-none">
+                                <span class="absolute right-4 top-3 text-slate-500 font-mono">mA</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Hệ số $\beta$ (hFE)</label>
+                            <input type="number" id="calc-beta" value="100" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-purple-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Hệ số dự trữ an toàn</label>
+                            <select id="calc-factor" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:border-purple-500 outline-none">
+                                <option value="1">1x (Lý thuyết)</option>
+                                <option value="2" selected>2x (An toàn thực tế)</option>
+                                <option value="5">5x (Lái quá mức)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <button onclick="calculateRB()" class="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white font-bold py-4 rounded-xl shadow-lg shadow-purple-500/25 transition-all active:scale-[0.98]">
+                        <i class="fas fa-cogs mr-2"></i> Tính toán Điện trở $R_B$
+                    </button>
+
+                    <!-- Result Box -->
+                    <div id="calc-result" class="hidden mt-6 p-6 bg-green-900/20 border border-green-500/30 rounded-xl text-center animate-pulse-fast">
+                        <p class="text-slate-300 text-sm mb-1">Điện trở Base ($R_B$) khuyến nghị:</p>
+                        <p class="text-4xl font-black text-green-400 font-mono" id="res-rb">0 <span class="text-xl">Ω</span></p>
+                        <p class="text-xs text-green-300/70 mt-2" id="res-detail">...</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Dynamic Quiz -->
+        <section>
+            <div class="flex items-center gap-4 mb-8">
+                <div class="w-12 h-12 rounded-2xl bg-orange-500/20 flex items-center justify-center text-orange-400 text-2xl border border-orange-500/30"><i class="fas fa-gamepad"></i></div>
+                <h2 class="text-3xl font-bold">3. Trắc nghiệm Tư duy</h2>
+            </div>
+
+            <div class="grid gap-4">
+                <!-- Question 1 -->
+                <div class="glass-panel p-6 rounded-2xl cursor-pointer hover:bg-slate-800/80 transition-colors" onclick="checkAnswer('q1', 2)">
+                    <p class="text-lg font-semibold mb-4">1. Để BJT (NPN) hoạt động ở chế độ Bão hòa (đóng công tắc), điều kiện nào sau đây là đúng?</p>
+                    <div class="grid md:grid-cols-2 gap-3" id="q1-options">
+                        <div class="p-3 border border-slate-600 rounded-xl text-sm">$V_{BE} < 0.7V$</div>
+                        <div class="p-3 border border-slate-600 rounded-xl text-sm">$I_B = 0$</div>
+                        <div class="p-3 border border-slate-600 rounded-xl text-sm" data-correct="true">$V_{BE} \approx 0.7V$ và $I_B$ đủ lớn để $V_{CE} \approx 0.2V$</div>
+                        <div class="p-3 border border-slate-600 rounded-xl text-sm">$V_{CE} = V_{CC}$</div>
+                    </div>
+                </div>
+
+                <!-- Question 2 -->
+                <div class="glass-panel p-6 rounded-2xl cursor-pointer hover:bg-slate-800/80 transition-colors" onclick="checkAnswer('q2', 0)">
+                    <p class="text-lg font-semibold mb-4">2. Nếu bạn tăng nhiệt độ môi trường, dòng điện rò trong BJT sẽ như thế nào?</p>
+                    <div class="grid md:grid-cols-2 gap-3" id="q2-options">
+                        <div class="p-3 border border-slate-600 rounded-xl text-sm" data-correct="true">Tăng lên (Có thể gây trôi điểm làm việc)</div>
+                        <div class="p-3 border border-slate-600 rounded-xl text-sm">Giảm đi</div>
+                        <div class="p-3 border border-slate-600 rounded-xl text-sm">Không thay đổi</div>
+                        <div class="p-3 border border-slate-600 rounded-xl text-sm">Tùy thuộc vào $\beta$</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="border-t border-slate-800 py-10 text-center mt-20">
+        <p class="text-slate-500 font-medium">Được thiết kế cho sinh viên Cơ điện tử</p>
+        <p class="text-slate-600 text-sm mt-2">Dữ liệu tính toán dựa trên mô hình BJT thực tế.</p>
+    </footer>
+
+    <!-- Interactive Scripts -->
+    <script>
+        // --- 1. Simulation Logic ---
+        const ibSlider = document.getElementById('ib-slider');
+        const ibVal = document.getElementById('ib-val');
+        const icVal = document.getElementById('ic-val');
+        const baseWire = document.getElementById('base-electrons');
+        const collectorWire = document.getElementById('collector-electrons');
+
+        function updateSimulation() {
+            const ib = parseInt(ibSlider.value);
+            const beta = 100;
+            const ic = ib * beta / 1000; // mA
+
+            ibVal.innerText = ib;
+            icVal.innerText = ic.toFixed(1);
+
+            // Update visuals (Electrons speed/density)
+            baseWire.innerHTML = '';
+            collectorWire.innerHTML = '';
+
+            // Generate particles based on current
+            let numBaseParticles = Math.floor(ib / 10);
+            let numCollectorParticles = Math.floor(ic / 2); // Visual scaling
+
+            for(let i=0; i<numBaseParticles; i++) {
+                let p = document.createElement('div');
+                p.className = 'electron-x';
+                p.style.top = '0px';
+                p.style.animationDuration = (2 - (ib/100)) + 's';
+                p.style.animationDelay = (Math.random() * 2) + 's';
+                baseWire.appendChild(p);
+            }
+
+            for(let i=0; i<numCollectorParticles; i++) {
+                let p = document.createElement('div');
+                p.className = 'electron-y';
+                p.style.left = '4px';
+                p.style.animationDuration = (1.5 - (ic/20)) + 's';
+                p.style.animationDelay = (Math.random() * 1.5) + 's';
+                collectorWire.appendChild(p);
+            }
+        }
+
+        ibSlider.addEventListener('input', updateSimulation);
+        updateSimulation(); // init
+
+        // --- 2. Calculator Logic ---
+        function calculateRB() {
+            const vin = parseFloat(document.getElementById('calc-vin').value);
+            const ic = parseFloat(document.getElementById('calc-ic').value); // mA
+            const beta = parseFloat(document.getElementById('calc-beta').value);
+            const factor = parseFloat(document.getElementById('calc-factor').value);
+
+            // Calculations
+            const vbe = 0.7;
+            const ib_required = ic / beta; // mA
+            const ib_design = ib_required * factor; // mA
+            
+            // Rb = (Vin - Vbe) / Ib_design (kOhms)
+            let rb_kohm = (vin - vbe) / ib_design;
+            let rb_ohm = rb_kohm * 1000;
+
+            // Format result
+            const resBox = document.getElementById('calc-result');
+            const resRb = document.getElementById('res-rb');
+            const resDetail = document.getElementById('res-detail');
+
+            resBox.classList.remove('hidden');
+            
+            if (vin <= vbe) {
+                resRb.innerHTML = "Lỗi!";
+                resDetail.innerHTML = "Điện áp điều khiển (Vin) phải lớn hơn Vbe (0.7V)";
+                resBox.className = "mt-6 p-6 bg-red-900/20 border border-red-500/30 rounded-xl text-center";
+                resRb.className = "text-4xl font-black text-red-400 font-mono";
+            } else {
+                resRb.innerHTML = (rb_ohm > 1000) ? (rb_kohm.toFixed(2) + ' <span class="text-xl">kΩ</span>') : (Math.round(rb_ohm) + ' <span class="text-xl">Ω</span>');
+                resDetail.innerHTML = `Chi tiết: I_b(cần thiết) = ${ib_required.toFixed(2)}mA | I_b(thiết kế) = ${ib_design.toFixed(2)}mA`;
+                resBox.className = "mt-6 p-6 bg-green-900/20 border border-green-500/30 rounded-xl text-center";
+                resRb.className = "text-4xl font-black text-green-400 font-mono";
+            }
+        }
+
+        // --- 3. Quiz Logic ---
+        function checkAnswer(qId, correctIndex) {
+            const options = document.getElementById(qId + '-options').children;
+            for(let i=0; i<options.length; i++) {
+                options[i].classList.remove('bg-green-500/20', 'border-green-500', 'bg-red-500/20', 'border-red-500');
+                if (options[i].dataset.correct === "true") {
+                    options[i].classList.add('bg-green-500/20', 'border-green-500');
+                } else if (i !== correctIndex && event.currentTarget.contains(options[i]) && options[i] === event.target) {
+                    options[i].classList.add('bg-red-500/20', 'border-red-500');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
